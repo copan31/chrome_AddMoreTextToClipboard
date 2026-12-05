@@ -1,44 +1,38 @@
 {
-  "manifest_version": 2,
+  "manifest_version": 3,
   "name": "Append Text To Clipboard",
-  "version": "1.0.0",
-  "author": "kppk05",
-
+  "version": "2.0.0",
   "description": "Append selected text to clipboard.",
+  "minimum_chrome_version": "116",
   "icons": {
+    "32": "icons/icon-appendtexttoclipboard-32.png",
     "64": "icons/icon-appendtexttoclipboard-64.png",
-    "32": "icons/icon-appendtexttoclipboard-32.png"
+    "128": "icons/icon-appendtexttoclipboard-128.png"
   },
-  "content_scripts": [
-      {
-          "matches": [ "*://*/*" ],
-          "js": [
-            "content-scripts/content-appendtexttoclipboard.js"
-           ]
-      }
-  ],
   "background": {
-    "scripts": [
-      "background-scripts/background-appendtexttoclipboard.js"
-    ]
+    "service_worker": "background-scripts/background-appendtexttoclipboard.js"
   },
-
   "commands": {
     "toggle-Append": {
-      "suggested_key": { "default": "Alt+C" },
+      "suggested_key": {
+        "default": "Alt+C"
+      },
       "description": "Append text"
     },
-    "toggle-Append-With-New-Line" : {
-      "suggested_key": { "default": "Alt+Shift+C" },
+    "toggle-Append-With-New-Line": {
+      "suggested_key": {
+        "default": "Alt+Shift+C"
+      },
       "description": "Append text with new line"
     }
   },
-
   "permissions": [
     "activeTab",
+    "scripting",
     "contextMenus",
     "notifications",
-    "clipboardWrite",
-    "clipboardRead"
+    "offscreen",
+    "clipboardRead",
+    "clipboardWrite"
   ]
 }

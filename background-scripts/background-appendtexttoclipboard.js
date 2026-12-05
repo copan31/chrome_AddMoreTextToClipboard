@@ -1,150 +1,252 @@
-(function() {
-  // contextMenus
-  function onCreated() {
-    if (chrome.runtime.lastError) {
-      // console.log(`Error: ${chrome.runtime.lastError}`);
-    } else {
-      // console.log("Item created successfully");
-    }
+"use strict";
+
+// Manifest V3 service worker.
+// Reads and writes go through the offscreen document: a service worker has no
+// DOM and cannot read the clipboard. The selection is collected only after a
+// shortcut or a context-menu click (activeTab + scripting), not by a
+// content script on every site.
+
+importScripts(
+  chrome.runtime.getURL("lib/clipboard-text.js"),
+  chrome.runtime.getURL("lib/read-selection.js")
+);
+
+const OFFSCREEN_DOCUMENT = "offscreen/offscreen.html";
+const NOTIFICATION_ICON = "icons/icon-appendtexttoclipboard-64.png";
+const MENU_APPEND = "contextMenu_appendtexttoclipboard";
+const MENU_APPEND_WITH_LINE = "contextMenu_appendtexttoclipboard_withline";
+
+let creatingOffscreen = null;
+let menuSetup = null;
+let clipboardQueue = Promise.resolve();
+
+chrome.runtime.onInstalled.addListener(() => {
+  ensureContextMenus().catch((error) => {
+    console.error("Append Text To Clipboard: context menu setup failed", error);
+  });
+});
+
+chrome.contextMenus.onClicked.addListener(onContextMenuClick);
+chrome.commands.onCommand.addListener(onCommand);
+
+function onContextMenuClick(info, tab) {
+  let withNewLine;
+  switch (info.menuItemId) {
+    case MENU_APPEND:
+      withNewLine = false;
+      break;
+    case MENU_APPEND_WITH_LINE:
+      withNewLine = true;
+      break;
+    default:
+      return;
   }
-  function onError(error) {
-    // console.log(`Error: ${error}`);
+  enqueueClipboard(() => appendFromContextMenu(info, tab, withNewLine)).catch(reportClipboardError);
+}
+
+function onCommand(command) {
+  let withNewLine;
+  switch (command) {
+    case "toggle-Append":
+      withNewLine = false;
+      break;
+    case "toggle-Append-With-New-Line":
+      withNewLine = true;
+      break;
+    default:
+      return;
   }
-  chrome.contextMenus.create({
-    id: "contextMenu_appendtexttoclipboard",
+  enqueueClipboard(() => appendFromActiveTab(withNewLine)).catch(reportClipboardError);
+}
+
+// Overlapping shortcuts must not read the clipboard before an earlier write finishes.
+function enqueueClipboard(task) {
+  const run = clipboardQueue.then(task, task);
+  clipboardQueue = run.then(
+    () => undefined,
+    () => undefined
+  );
+  return run;
+}
+
+function ensureContextMenus() {
+  if (menuSetup) {
+    return menuSetup;
+  }
+  menuSetup = setupContextMenus().finally(() => {
+    menuSetup = null;
+  });
+  return menuSetup;
+}
+
+async function setupContextMenus() {
+  await chrome.contextMenus.removeAll();
+  await chrome.contextMenus.create({
+    id: MENU_APPEND,
     title: "Append",
     contexts: ["selection"]
-  }, onCreated);
-  chrome.contextMenus.create({
-    id: "contextMenu_appendtexttoclipboard_withline",
+  });
+  await chrome.contextMenus.create({
+    id: MENU_APPEND_WITH_LINE,
     title: "Append with newline",
     contexts: ["selection"]
-  }, onCreated);
-
-  // main
-  var isAppending = false;
-  var isClearing = false;
-  var curData  = "";
-  var copyedText = "";
-  var isWithNewLine = false;
-
-  chrome.contextMenus.onClicked.addListener(function(info, tab) {
-    // set input
-    switch (info.menuItemId) {
-    case "contextMenu_appendtexttoclipboard":
-      isWithNewLine = false;
-      break;
-    case "contextMenu_appendtexttoclipboard_withline":
-      isWithNewLine = true;
-      break;
-    }
-    copyedText = info.selectionText;
-
-    // main
-    appendText();
   });
+}
 
-  chrome.commands.onCommand.addListener(function(command) {
-     // console.log('Command:', command);
-
-     switch (command) {
-     case "toggle-Append":
-       isWithNewLine = false;
-       break;
-     case "toggle-Append-With-New-Line":
-       isWithNewLine = true;
-       break;
-     }
-
-     chrome.tabs.query(
-       {currentWindow: true, active: true},
-       function (tabs) {
-         chrome.tabs.sendMessage(
-           tabs[0].id, {text: "selection"},
-           function (response) {
-             if (response.text) {
-               copyedText = response.text;
-               appendText();
-             }
-             else {
-               clearClipboard();
-             }
-           });
-       });
-  });
-
-  function appendText() {
-    // start append
-    isAppending = true;
-
-    // create textarea
-    var ta = document.createElement("textarea");
-    ta.setAttribute("id", "appendTextarea")
-    document.body.appendChild(ta);
-
-    ta.focus();
-    if (document.execCommand('paste')) {
-      // console.log("pasted: ", curData);
-      document.execCommand("copy");
-    }
-
-    // delete textarea
-    ta.parentElement.removeChild(ta);
-
-    // end append
-    isAppending = false;
+async function appendFromActiveTab(withNewLine) {
+  const tabs = await chrome.tabs.query({ currentWindow: true, active: true });
+  const tab = tabs && tabs[0];
+  if (!tab || !Number.isInteger(tab.id) || tab.id < 0) {
+    notify("Could not read the selection on this page.");
+    return;
   }
+  const selected = await readSelectionFromTab(tab.id);
+  if (selected == null) {
+    notify("Could not read the selection on this page.");
+    return;
+  }
+  if (!selected) {
+    await clearClipboard();
+    return;
+  }
+  await appendText(selected, withNewLine);
+}
 
-  function clearClipboard() {
-    isClearing = true;
-    document.execCommand("copy");
-    isClearing = false;
+async function appendFromContextMenu(info, tab, withNewLine) {
+  let selected = "";
+  if (tab && Number.isInteger(tab.id) && tab.id >= 0) {
+    const frameId = Number.isInteger(info.frameId) ? info.frameId : undefined;
+    const fromPage = await readSelectionFromTab(tab.id, frameId);
+    if (typeof fromPage === "string") {
+      selected = fromPage;
+    }
+  }
+  // selectionText drops line breaks. Use it only when the page selection is empty
+  // (some fields clear the DOM selection when the menu opens).
+  if (!selected && typeof info.selectionText === "string") {
+    selected = info.selectionText;
+  }
+  if (!selected) {
+    return;
+  }
+  await appendText(selected, withNewLine);
+}
 
-    chrome.notifications.create({
-      "type": "basic",
-      "iconUrl": chrome.extension.getURL("icons/icon-appendtexttoclipboard-64.png"),
-      "title": "Append Text To Clipboard",
-      "message": "Clear text in clipboard!"
+async function readSelectionFromTab(tabId, frameId) {
+  try {
+    if (Number.isInteger(frameId)) {
+      const results = await injectSelectionReader({ tabId, frameIds: [frameId] });
+      const first = results && results[0] && results[0].result;
+      if (!first || typeof first.text !== "string") {
+        return "";
+      }
+      return first.text;
+    }
+
+    let results;
+    try {
+      results = await injectSelectionReader({ tabId, allFrames: true });
+    } catch (allFramesError) {
+      results = await injectSelectionReader({ tabId });
+    }
+    return chooseFrameSelection(results);
+  } catch (error) {
+    console.error("Append Text To Clipboard: could not read the selection", error);
+    return null;
+  }
+}
+
+function injectSelectionReader(target) {
+  return chrome.scripting.executeScript({
+    target,
+    func: readPageSelection
+  });
+}
+
+async function appendText(selectedText, withNewLine) {
+  await clipboardRequest({
+    type: "append",
+    text: selectedText,
+    withNewLine: !!withNewLine
+  });
+}
+
+async function clearClipboard() {
+  await clipboardRequest({ type: "clear" });
+  notify("Clear text in clipboard!");
+}
+
+async function clipboardRequest(message) {
+  const response = await sendToOffscreen(Object.assign({ target: "offscreen" }, message));
+  if (!response || response.ok !== true) {
+    const detail = response && response.error ? response.error : "Clipboard request failed";
+    throw new Error(detail);
+  }
+  return response;
+}
+
+async function sendToOffscreen(message) {
+  await ensureOffscreenDocument();
+  try {
+    return await chrome.runtime.sendMessage(message);
+  } catch (error) {
+    try {
+      await chrome.offscreen.closeDocument();
+    } catch (closeError) {
+      // The document was already gone.
+    }
+    await ensureOffscreenDocument();
+    return await chrome.runtime.sendMessage(message);
+  }
+}
+
+async function ensureOffscreenDocument() {
+  const offscreenUrl = chrome.runtime.getURL(OFFSCREEN_DOCUMENT);
+  if (creatingOffscreen) {
+    await creatingOffscreen;
+  }
+  const existing = await chrome.runtime.getContexts({
+    contextTypes: ["OFFSCREEN_DOCUMENT"],
+    documentUrls: [offscreenUrl]
+  });
+  if (existing.length > 0) {
+    return;
+  }
+  if (creatingOffscreen) {
+    await creatingOffscreen;
+    return;
+  }
+  creatingOffscreen = chrome.offscreen.createDocument({
+    url: OFFSCREEN_DOCUMENT,
+    reasons: ["CLIPBOARD"],
+    justification: "Read the current clipboard text and write the appended or cleared text back."
+  });
+  try {
+    await creatingOffscreen;
+  } finally {
+    creatingOffscreen = null;
+  }
+}
+
+function notify(message) {
+  try {
+    const created = chrome.notifications.create({
+      type: "basic",
+      iconUrl: chrome.runtime.getURL(NOTIFICATION_ICON),
+      title: "Append Text To Clipboard",
+      message
     });
+    if (created && typeof created.catch === "function") {
+      created.catch((error) => {
+        console.error("Append Text To Clipboard: notification failed", error);
+      });
+    }
+  } catch (error) {
+    console.error("Append Text To Clipboard: notification failed", error);
   }
+}
 
-  document.addEventListener('paste', function(e) {
-    if (isAppending) {
-      // console.log("fire paste");
-      curData = e.clipboardData.getData("text/plain");
-    }
-  });
-
-  document.addEventListener('copy', function(e) {
-    if (isAppending) {
-      // console.log("fire Append");
-      var data = "";
-      if (isWithNewLine) {
-        data = curData + newLine() + copyedText;
-      }
-      else {
-        data = curData + copyedText;
-      }
-      e.clipboardData.setData('text/plain', data);
-      e.preventDefault();
-    }
-    else if(isClearing) {
-      var data = "";
-      e.clipboardData.setData('text/plain', data);
-      e.preventDefault();
-    }
-  });
-
-  function newLine() {
-    var platform = navigator.platform.toLowerCase();
-    if (platform.indexOf('win') != -1) {
-        return "\r\n";
-    }
-    else if (platform.indexOf('mac') != -1) {
-        return "\r";
-    }
-    else {
-        return "\n";
-    }
-  }
-})();
+function reportClipboardError(error) {
+  console.error("Append Text To Clipboard:", error);
+  notify("Could not update the clipboard.");
+}
