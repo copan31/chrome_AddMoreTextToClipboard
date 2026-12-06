@@ -37,7 +37,7 @@ test("manifest is a Manifest V3 extension with a narrow permission set", () => {
   const manifest = JSON.parse(read("manifest.json"));
   assert.equal(manifest.manifest_version, 3);
   assert.equal(manifest.name, "AddMoreTextToClipboard");
-  assert.equal(manifest.version, "2.0.1");
+  assert.equal(manifest.version, "2.0.2");
   assert.equal(manifest.description, "Append selected text to clipboard.");
   assert.equal(manifest.minimum_chrome_version, "116");
   assert.equal(manifest.background.service_worker, "background-scripts/background-appendtexttoclipboard.js");
@@ -59,6 +59,12 @@ test("manifest is a Manifest V3 extension with a narrow permission set", () => {
   assert.equal(manifest.commands["toggle-Append-With-New-Line"].suggested_key.mac, "MacCtrl+Shift+C");
   assert.equal(manifest.commands["toggle-Append"].description, "Append text");
   assert.equal(manifest.commands["toggle-Append-With-New-Line"].description, "Append text with new line");
+  assert.equal(manifest.action.default_title, "AddMoreTextToClipboard");
+  assert.deepEqual(manifest.action.default_icon, {
+    "32": "icons/icon-appendtexttoclipboard-32.png",
+    "64": "icons/icon-appendtexttoclipboard-64.png",
+    "128": "icons/icon-appendtexttoclipboard-128.png"
+  });
 
   for (const [size, file] of Object.entries(manifest.icons)) {
     const actual = pngSize(file);
@@ -76,7 +82,15 @@ test("service worker avoids Manifest V2 clipboard and extension APIs", () => {
   assert.match(source, /chrome\.scripting\.executeScript/);
   assert.match(source, /chrome\.offscreen\.createDocument/);
   assert.match(source, /reasons:\s*\["CLIPBOARD"\]/);
-  assert.match(source, /Clear text in clipboard!/);
+  assert.match(source, /Clear Clipboard!/);
+  assert.match(source, /title: EXTENSION_NAME/);
+  assert.match(source, /Shortcut not assigned:/);
+  assert.match(source, /chrome\.commands\.getAll/);
+  assert.match(source, /reason === "install"/);
+  assert.match(source, /reason === "update"/);
+  assert.match(source, /title: "Clear clipboard"/);
+  assert.match(source, /chrome\.action\.setBadgeText/);
+  assert.match(source, /chrome\.action\.setBadgeBackgroundColor/);
   assert.equal(source.includes("chrome.extension"), false);
   assert.equal(source.includes("browser."), false);
   assert.equal(source.includes("execCommand"), false);

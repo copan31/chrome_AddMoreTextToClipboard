@@ -1,6 +1,6 @@
 # AddMoreTextToClipboard
 
-Append the current selection to the clipboard. This is the Manifest V3 build (2.0.1) for current Chrome. Manifest V2 extensions no longer run, and the previous listing was removed from the Chrome Web Store.
+Append the current selection to the clipboard. This is the Manifest V3 build (2.0.2) for current Chrome. Manifest V2 extensions no longer run, and the previous listing was removed from the Chrome Web Store.
 
 ## 概要
 
@@ -9,8 +9,12 @@ Append the current selection to the clipboard. This is the Manifest V3 build (2.
 - **Alt+C**（Windows / Linux）または **Control+C**（Mac）— 選択テキストをクリップボードへ追記
 - **Alt+Shift+C**（Windows / Linux）または **Control+Shift+C**（Mac）— 改行（`\n`）してから追記
 - 選択範囲の右クリック — **Append** / **Append with newline**
-- ショートカットを押したときに何も選択されていない場合は、クリップボードのテキストを消去し、通知「Clear text in clipboard!」を表示します
+- ページ、入力欄、選択範囲の右クリック — **Clear clipboard**
+- ショートカットを押したときに何も選択されていない場合、または **Clear clipboard** を選んだ場合は、クリップボードを消去し、通知「Clear Clipboard!」を表示します。ツールバーアイコンに緑の **CLR** バッジが約 2 秒出ます
+- 追記に成功すると、ツールバーアイコンに緑の **+** バッジが約 2 秒出ます
 - ショートカットは `chrome://extensions/shortcuts` で変更できます
+
+Chrome が既定のショートカットを割り当てるのは、拡張機能を初めてインストールしたときだけです。`chrome://extensions/shortcuts` で **Not set** と出るときは、古い版、以前の Append Text To Clipboard、または Alt+Shift+C を使っている他の拡張機能を削除してから、この拡張機能を入れ直すか、そのページで自分で設定してください。
 
 改行は常に `\n` です。旧版は macOS で `\r` を使っていたため、追記した行が 1 行に潰れていました。
 
@@ -19,13 +23,17 @@ Append the current selection to the clipboard. This is the Manifest V3 build (2.
 - **Alt+C** (Windows/Linux) or **Control+C** (Mac) appends the selection.
 - **Alt+Shift+C** (Windows/Linux) or **Control+Shift+C** (Mac) appends the selection after a newline (`\n`).
 - The context menu on a selection has **Append** and **Append with newline**.
-- A shortcut with nothing selected clears the clipboard text and shows the notification "Clear text in clipboard!".
+- **Clear clipboard** is on the page, in a text field, and on a selection, including when nothing is selected.
+- A shortcut with nothing selected, or **Clear clipboard**, clears the clipboard. The notification title is **AddMoreTextToClipboard** and the message is **Clear Clipboard!** (the same words as the Firefox add-on). The toolbar icon shows a green **CLR** badge for about two seconds.
+- A successful append shows a green **+** badge for about two seconds.
 
 The shortcut also reads the selection inside a text field and inside the focused frame. On a page the extension cannot access (for example `chrome://`), the clipboard is left unchanged and a notification says the selection could not be read.
 
-Windows and Linux use **Alt+C** and **Alt+Shift+C**. Mac uses **Control+C** and **Control+Shift+C**. In the manifest, Chrome calls the Mac Control key `MacCtrl` (the real Control key, not Command). Suggested shortcuts are applied only when they are free. You can change them at `chrome://extensions/shortcuts`.
+Windows and Linux use **Alt+C** and **Alt+Shift+C**. Mac uses **Control+C** and **Control+Shift+C**. In the manifest, Chrome calls the Mac Control key `MacCtrl` (the real Control key, not Command). You can change shortcuts at `chrome://extensions/shortcuts`.
 
-The sibling Firefox add-on is [firefox_AddMoreTextToClipboard](https://github.com/copan31/firefox_AddMoreTextToClipboard). Commands, menu labels, and the clear-on-empty shortcut match that add-on. Newlines here are always `\n`. The Firefox add-on still writes a carriage return on macOS.
+Chrome assigns these default shortcuts only on first install. If one shows **Not set**, remove older versions of this extension, or the old Append Text To Clipboard, or other extensions using Alt+Shift+C. Then remove and re-add this extension, or set the shortcut manually at `chrome://extensions/shortcuts`. On install and on update, an empty shortcut also raises a notification that points to that page.
+
+The sibling Firefox add-on is [firefox_AddMoreTextToClipboard](https://github.com/copan31/firefox_AddMoreTextToClipboard). Command names, suggested keys, and descriptions match that add-on (3.1.2). Firefox shows **Clear Clipboard!** and does not add a toolbar badge or a clear menu. Newlines here are always `\n`. The Firefox add-on uses `\r\n` on Windows and `\n` elsewhere.
 
 Original extension by kppk05.
 
