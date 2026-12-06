@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Append Text To Clipboard",
-  "version": "2.0.0",
+  "name": "AddMoreTextToClipboard",
+  "version": "2.0.2",
   "description": "Append selected text to clipboard.",
   "minimum_chrome_version": "116",
   "icons": {
@@ -9,19 +9,29 @@
     "64": "icons/icon-appendtexttoclipboard-64.png",
     "128": "icons/icon-appendtexttoclipboard-128.png"
   },
+  "action": {
+    "default_title": "AddMoreTextToClipboard",
+    "default_icon": {
+      "32": "icons/icon-appendtexttoclipboard-32.png",
+      "64": "icons/icon-appendtexttoclipboard-64.png",
+      "128": "icons/icon-appendtexttoclipboard-128.png"
+    }
+  },
   "background": {
     "service_worker": "background-scripts/background-appendtexttoclipboard.js"
   },
   "commands": {
     "toggle-Append": {
       "suggested_key": {
-        "default": "Alt+C"
+        "default": "Alt+C",
+        "mac": "MacCtrl+C"
       },
       "description": "Append text"
     },
     "toggle-Append-With-New-Line": {
       "suggested_key": {
-        "default": "Alt+Shift+C"
+        "default": "Alt+N",
+        "mac": "MacCtrl+Shift+C"
       },
       "description": "Append text with new line"
     }

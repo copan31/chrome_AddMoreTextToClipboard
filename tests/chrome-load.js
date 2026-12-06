@@ -21,11 +21,21 @@ const EXPRESSION = `(async () => {
   const notificationId = await chrome.notifications.create({
     type: "basic",
     iconUrl,
-    title: "Append Text To Clipboard",
-    message: "Clear text in clipboard!"
+    title: "AddMoreTextToClipboard",
+    message: "Clear Clipboard!"
   });
   if (typeof ensureContextMenus === "function") {
     await ensureContextMenus();
+  }
+  let clearMenu = false;
+  try {
+    await chrome.contextMenus.update("contextMenu_appendtexttoclipboard_clear", {
+      title: "Clear clipboard",
+      contexts: ["page", "editable", "selection"]
+    });
+    clearMenu = true;
+  } catch (error) {
+    clearMenu = false;
   }
   const offscreenUrl = chrome.runtime.getURL("offscreen/offscreen.html");
   const existing = await chrome.runtime.getContexts({
@@ -80,6 +90,8 @@ const EXPRESSION = `(async () => {
       hasHostPermissions: Object.prototype.hasOwnProperty.call(manifest, "host_permissions"),
       iconUrl,
       notificationId,
+      clearMenu,
+      actionTitle: manifest.action && manifest.action.default_title,
       newline: buildAppendedText("a", "b", true),
       commands: commands.map((command) => ({
         name: command.name,
@@ -298,7 +310,7 @@ function assertResult(result) {
     }
   }
   check(result && result.manifestVersion === 3, "manifest_version");
-  check(result && result.version === "2.0.0", "version " + (result && result.version));
+  check(result && result.version === "2.0.2", "version " + (result && result.version));
   check(result.hasContentScripts === false, "content_scripts present");
   check(result.hasHostPermissions === false, "host_permissions present");
   check(result.newline === "a\nb", "newline " + JSON.stringify(result.newline));
@@ -321,6 +333,14 @@ function assertResult(result) {
   const names = new Set((result.commands || []).map((command) => command.name));
   check(names.has("toggle-Append"), "missing toggle-Append");
   check(names.has("toggle-Append-With-New-Line"), "missing newline command");
+  const shortcutOf = (name) => {
+    const command = (result.commands || []).find((item) => item.name === name);
+    return command ? command.shortcut : "";
+  };
+  check(shortcutOf("toggle-Append") === "Alt+C", "fresh profile shortcut toggle-Append " + shortcutOf("toggle-Append"));
+  check(shortcutOf("toggle-Append-With-New-Line") === "Alt+N", "fresh profile shortcut toggle-Append-With-New-Line " + shortcutOf("toggle-Append-With-New-Line"));
+  check(result.clearMenu === true, "Clear clipboard menu was not created");
+  check(result.actionTitle === "AddMoreTextToClipboard", "action title " + result.actionTitle);
   check(result.globals.buildAppendedText === "function", "buildAppendedText was not loaded");
   check(result.globals.readPageSelection === "function", "readPageSelection was not loaded");
   check(result.globals.ensureContextMenus === "function", "ensureContextMenus was not loaded");
@@ -345,6 +365,8 @@ async function main() {
         id: result.id,
         version: result.version,
         commands: result.commands,
+        clearMenu: result.clearMenu,
+        actionTitle: result.actionTitle,
         first: result.first,
         second: result.second,
         cleared: result.cleared

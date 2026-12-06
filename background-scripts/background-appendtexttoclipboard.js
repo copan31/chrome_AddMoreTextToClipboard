@@ -15,21 +15,36 @@ const OFFSCREEN_DOCUMENT = "offscreen/offscreen.html";
 const NOTIFICATION_ICON = "icons/icon-appendtexttoclipboard-64.png";
 const MENU_APPEND = "contextMenu_appendtexttoclipboard";
 const MENU_APPEND_WITH_LINE = "contextMenu_appendtexttoclipboard_withline";
+const MENU_CLEAR = "contextMenu_appendtexttoclipboard_clear";
+const EXTENSION_NAME = "AddMoreTextToClipboard";
+const BADGE_GREEN = "#188038";
+const BADGE_MS = 2000;
 
 let creatingOffscreen = null;
 let menuSetup = null;
 let clipboardQueue = Promise.resolve();
+let badgeGeneration = 0;
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener((details) => {
   ensureContextMenus().catch((error) => {
-    console.error("Append Text To Clipboard: context menu setup failed", error);
+    console.error("AddMoreTextToClipboard: context menu setup failed", error);
   });
+  const reason = details && details.reason;
+  if (reason === "install" || reason === "update") {
+    warnAboutUnassignedShortcuts().catch((error) => {
+      console.error("AddMoreTextToClipboard: shortcut check failed", error);
+    });
+  }
 });
 
 chrome.contextMenus.onClicked.addListener(onContextMenuClick);
 chrome.commands.onCommand.addListener(onCommand);
 
 function onContextMenuClick(info, tab) {
+  if (info.menuItemId === MENU_CLEAR) {
+    enqueueClipboard(() => clearClipboard()).catch(reportClipboardError);
+    return;
+  }
   let withNewLine;
   switch (info.menuItemId) {
     case MENU_APPEND:
@@ -91,6 +106,27 @@ async function setupContextMenus() {
     title: "Append with newline",
     contexts: ["selection"]
   });
+  await chrome.contextMenus.create({
+    id: MENU_CLEAR,
+    title: "Clear clipboard",
+    contexts: ["page", "editable", "selection"]
+  });
+}
+
+// Chrome applies suggested_key only on a fresh install, and skips a key another
+// extension already holds. Commands with no description (the toolbar action's
+// _execute_action entry) are not shortcuts this extension offers.
+async function warnAboutUnassignedShortcuts() {
+  const commands = await chrome.commands.getAll();
+  for (const command of commands) {
+    if (!command || command.shortcut || !command.description) {
+      continue;
+    }
+    notify(
+      "Shortcut not assigned: " + command.description +
+      ". Set it at chrome://extensions/shortcuts (another extension may already use it)."
+    );
+  }
 }
 
 async function appendFromActiveTab(withNewLine) {
@@ -151,7 +187,7 @@ async function readSelectionFromTab(tabId, frameId) {
     }
     return chooseFrameSelection(results);
   } catch (error) {
-    console.error("Append Text To Clipboard: could not read the selection", error);
+    console.error("AddMoreTextToClipboard: could not read the selection", error);
     return null;
   }
 }
@@ -169,11 +205,13 @@ async function appendText(selectedText, withNewLine) {
     text: selectedText,
     withNewLine: !!withNewLine
   });
+  showSuccessBadge("+");
 }
 
 async function clearClipboard() {
   await clipboardRequest({ type: "clear" });
-  notify("Clear text in clipboard!");
+  notify("Clear Clipboard!");
+  showSuccessBadge("CLR");
 }
 
 async function clipboardRequest(message) {
@@ -228,25 +266,56 @@ async function ensureOffscreenDocument() {
   }
 }
 
-function notify(message) {
+function showSuccessBadge(text) {
+  const generation = ++badgeGeneration;
+  let colorResult;
+  let textResult;
   try {
-    const created = chrome.notifications.create({
+    colorResult = chrome.action.setBadgeBackgroundColor({ color: BADGE_GREEN });
+    textResult = chrome.action.setBadgeText({ text: text });
+  } catch (error) {
+    console.error("AddMoreTextToClipboard: badge failed", error);
+    return;
+  }
+  Promise.all([colorResult, textResult].map((result) => Promise.resolve(result))).catch((error) => {
+    console.error("AddMoreTextToClipboard: badge failed", error);
+  });
+  setTimeout(() => {
+    if (generation !== badgeGeneration) {
+      return;
+    }
+    let cleared;
+    try {
+      cleared = chrome.action.setBadgeText({ text: "" });
+    } catch (error) {
+      console.error("AddMoreTextToClipboard: badge failed", error);
+      return;
+    }
+    Promise.resolve(cleared).catch((error) => {
+      console.error("AddMoreTextToClipboard: badge failed", error);
+    });
+  }, BADGE_MS);
+}
+
+function notify(message) {
+  let created;
+  try {
+    created = chrome.notifications.create({
       type: "basic",
       iconUrl: chrome.runtime.getURL(NOTIFICATION_ICON),
-      title: "Append Text To Clipboard",
-      message
+      title: EXTENSION_NAME,
+      message: message
     });
-    if (created && typeof created.catch === "function") {
-      created.catch((error) => {
-        console.error("Append Text To Clipboard: notification failed", error);
-      });
-    }
   } catch (error) {
-    console.error("Append Text To Clipboard: notification failed", error);
+    console.error("AddMoreTextToClipboard: notification failed", error);
+    return;
   }
+  Promise.resolve(created).catch((error) => {
+    console.error("AddMoreTextToClipboard: notification failed", error);
+  });
 }
 
 function reportClipboardError(error) {
-  console.error("Append Text To Clipboard:", error);
+  console.error("AddMoreTextToClipboard:", error);
   notify("Could not update the clipboard.");
 }
