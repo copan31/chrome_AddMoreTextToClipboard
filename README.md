@@ -1,29 +1,29 @@
-# Append Text To Clipboard
+# AddMoreTextToClipboard
 
-Append the current selection to the clipboard. This is the Manifest V3 build (2.0.0) for current Chrome. Manifest V2 extensions no longer run, and the previous listing was removed from the Chrome Web Store.
+Append the current selection to the clipboard. This is the Manifest V3 build (2.0.1) for current Chrome. Manifest V2 extensions no longer run, and the previous listing was removed from the Chrome Web Store.
 
 ## 概要
 
 選択中のテキストを、クリップボードを置き換えずに追記する Chrome 拡張機能です。
 
-- **Alt+C** — 選択テキストをクリップボードへ追記
-- **Alt+Shift+C** — 改行（`\n`）してから追記
+- **Alt+C**（Windows / Linux）または **Control+C**（Mac）— 選択テキストをクリップボードへ追記
+- **Alt+Shift+C**（Windows / Linux）または **Control+Shift+C**（Mac）— 改行（`\n`）してから追記
 - 選択範囲の右クリック — **Append** / **Append with newline**
 - ショートカットを押したときに何も選択されていない場合は、クリップボードのテキストを消去し、通知「Clear text in clipboard!」を表示します
-- ショートカットが割り当てられないときは `chrome://extensions/shortcuts` で設定します
+- ショートカットは `chrome://extensions/shortcuts` で変更できます
 
 改行は常に `\n` です。旧版は macOS で `\r` を使っていたため、追記した行が 1 行に潰れていました。
 
 ## What it does
 
-- **Alt+C** appends the selection.
-- **Alt+Shift+C** appends the selection after a newline (`\n`).
+- **Alt+C** (Windows/Linux) or **Control+C** (Mac) appends the selection.
+- **Alt+Shift+C** (Windows/Linux) or **Control+Shift+C** (Mac) appends the selection after a newline (`\n`).
 - The context menu on a selection has **Append** and **Append with newline**.
 - A shortcut with nothing selected clears the clipboard text and shows the notification "Clear text in clipboard!".
 
 The shortcut also reads the selection inside a text field and inside the focused frame. On a page the extension cannot access (for example `chrome://`), the clipboard is left unchanged and a notification says the selection could not be read.
 
-Suggested shortcuts are applied only when they are free. In a clean profile Chrome assigned Alt+C and left Alt+Shift+C unset, so if the newline shortcut is missing, set it at `chrome://extensions/shortcuts`.
+Windows and Linux use **Alt+C** and **Alt+Shift+C**. Mac uses **Control+C** and **Control+Shift+C**. In the manifest, Chrome calls the Mac Control key `MacCtrl` (the real Control key, not Command). Suggested shortcuts are applied only when they are free. You can change them at `chrome://extensions/shortcuts`.
 
 The sibling Firefox add-on is [firefox_AddMoreTextToClipboard](https://github.com/copan31/firefox_AddMoreTextToClipboard). Commands, menu labels, and the clear-on-empty shortcut match that add-on. Newlines here are always `\n`. The Firefox add-on still writes a carriage return on macOS.
 

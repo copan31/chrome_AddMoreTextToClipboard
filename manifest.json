@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Append Text To Clipboard",
-  "version": "2.0.0",
+  "name": "AddMoreTextToClipboard",
+  "version": "2.0.1",
   "description": "Append selected text to clipboard.",
   "minimum_chrome_version": "116",
   "icons": {
@@ -15,13 +15,15 @@
   "commands": {
     "toggle-Append": {
       "suggested_key": {
-        "default": "Alt+C"
+        "default": "Alt+C",
+        "mac": "MacCtrl+C"
       },
       "description": "Append text"
     },
     "toggle-Append-With-New-Line": {
       "suggested_key": {
-        "default": "Alt+Shift+C"
+        "default": "Alt+Shift+C",
+        "mac": "MacCtrl+Shift+C"
       },
       "description": "Append text with new line"
     }

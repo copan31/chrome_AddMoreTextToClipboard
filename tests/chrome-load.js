@@ -298,7 +298,7 @@ function assertResult(result) {
     }
   }
   check(result && result.manifestVersion === 3, "manifest_version");
-  check(result && result.version === "2.0.0", "version " + (result && result.version));
+  check(result && result.version === "2.0.1", "version " + (result && result.version));
   check(result.hasContentScripts === false, "content_scripts present");
   check(result.hasHostPermissions === false, "host_permissions present");
   check(result.newline === "a\nb", "newline " + JSON.stringify(result.newline));

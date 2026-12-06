@@ -36,8 +36,8 @@ function pngSize(relativePath) {
 test("manifest is a Manifest V3 extension with a narrow permission set", () => {
   const manifest = JSON.parse(read("manifest.json"));
   assert.equal(manifest.manifest_version, 3);
-  assert.equal(manifest.name, "Append Text To Clipboard");
-  assert.equal(manifest.version, "2.0.0");
+  assert.equal(manifest.name, "AddMoreTextToClipboard");
+  assert.equal(manifest.version, "2.0.1");
   assert.equal(manifest.description, "Append selected text to clipboard.");
   assert.equal(manifest.minimum_chrome_version, "116");
   assert.equal(manifest.background.service_worker, "background-scripts/background-appendtexttoclipboard.js");
@@ -54,7 +54,9 @@ test("manifest is a Manifest V3 extension with a narrow permission set", () => {
     "clipboardWrite"
   ]);
   assert.equal(manifest.commands["toggle-Append"].suggested_key.default, "Alt+C");
+  assert.equal(manifest.commands["toggle-Append"].suggested_key.mac, "MacCtrl+C");
   assert.equal(manifest.commands["toggle-Append-With-New-Line"].suggested_key.default, "Alt+Shift+C");
+  assert.equal(manifest.commands["toggle-Append-With-New-Line"].suggested_key.mac, "MacCtrl+Shift+C");
   assert.equal(manifest.commands["toggle-Append"].description, "Append text");
   assert.equal(manifest.commands["toggle-Append-With-New-Line"].description, "Append text with new line");
 
