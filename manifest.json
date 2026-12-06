@@ -30,7 +30,7 @@
     },
     "toggle-Append-With-New-Line": {
       "suggested_key": {
-        "default": "Alt+Shift+C",
+        "default": "Alt+N",
         "mac": "MacCtrl+Shift+C"
       },
       "description": "Append text with new line"

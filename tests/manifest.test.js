@@ -55,7 +55,7 @@ test("manifest is a Manifest V3 extension with a narrow permission set", () => {
   ]);
   assert.equal(manifest.commands["toggle-Append"].suggested_key.default, "Alt+C");
   assert.equal(manifest.commands["toggle-Append"].suggested_key.mac, "MacCtrl+C");
-  assert.equal(manifest.commands["toggle-Append-With-New-Line"].suggested_key.default, "Alt+Shift+C");
+  assert.equal(manifest.commands["toggle-Append-With-New-Line"].suggested_key.default, "Alt+N");
   assert.equal(manifest.commands["toggle-Append-With-New-Line"].suggested_key.mac, "MacCtrl+Shift+C");
   assert.equal(manifest.commands["toggle-Append"].description, "Append text");
   assert.equal(manifest.commands["toggle-Append-With-New-Line"].description, "Append text with new line");

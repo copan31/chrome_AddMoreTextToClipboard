@@ -160,7 +160,7 @@ test("install and update warn only for described commands with an empty shortcut
 
   const assigned = loadBackground([
     { name: "toggle-Append", description: "Append text", shortcut: "Alt+C" },
-    { name: "toggle-Append-With-New-Line", description: "Append text with new line", shortcut: "Alt+Shift+C" },
+    { name: "toggle-Append-With-New-Line", description: "Append text with new line", shortcut: "Alt+N" },
     { name: "_execute_action", description: "", shortcut: "" }
   ]);
   assigned.listeners.installed[0]({ reason: "install" });

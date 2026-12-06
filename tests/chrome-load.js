@@ -337,9 +337,8 @@ function assertResult(result) {
     const command = (result.commands || []).find((item) => item.name === name);
     return command ? command.shortcut : "";
   };
-  check(shortcutOf("toggle-Append").length > 0, "fresh profile left toggle-Append unset");
-  // Chrome for Testing on Linux leaves Alt+Shift+C unset even on a fresh profile,
-  // with no other extension installed. The binding is logged; it is not required.
+  check(shortcutOf("toggle-Append") === "Alt+C", "fresh profile shortcut toggle-Append " + shortcutOf("toggle-Append"));
+  check(shortcutOf("toggle-Append-With-New-Line") === "Alt+N", "fresh profile shortcut toggle-Append-With-New-Line " + shortcutOf("toggle-Append-With-New-Line"));
   check(result.clearMenu === true, "Clear clipboard menu was not created");
   check(result.actionTitle === "AddMoreTextToClipboard", "action title " + result.actionTitle);
   check(result.globals.buildAppendedText === "function", "buildAppendedText was not loaded");
